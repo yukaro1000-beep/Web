@@ -22,10 +22,12 @@ from urllib3.exceptions import InsecureRequestWarning
 requests.packages.urllib3.disable_warnings(category=InsecureRequestWarning)
 
 app = Flask(__name__)
-app.secret_key = "yukaro_streaming_tv_secret_key_change_if_needed"
+app.secret_key = os.environ.get(
+    "SECRET_KEY", "yukaro_streaming_tv_secret_key_change_if_needed"
+)
 
 # ================= CONFIGURACIÓN =================
-ADMIN_PASSWORD = "Yukaro1000"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Yukaro1000")
 VAULT_DIR = "vault"
 REQUEST_TIMEOUT = 20
 PRIME_TIMEOUT = 30
@@ -1013,6 +1015,7 @@ def admin_export(svc):
     return send_file(io.BytesIO(data), mimetype="application/zip", as_attachment=True, download_name=f"cookies_{svc}.zip")
 
 
+ensure_dirs()
+
 if __name__ == "__main__":
-    ensure_dirs()
     app.run(host="0.0.0.0", port=5000, debug=False)
