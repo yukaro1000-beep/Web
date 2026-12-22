@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩 — Smart TV Activation</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-solid: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-txt: #166534;
+      --err-bg: #fee2e2;
+      --err-txt: #991b1b;
+      --accent: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.22);
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] {
+      --bg: #07060b;
+      --surface: rgba(17, 15, 26, 0.88);
+      --surface-solid: #110f1a;
+      --surface-soft: #1a1628;
+      --text: #f8fafc;
+      --muted: #a1a1aa;
+      --border: rgba(244, 63, 94, 0.18);
+      --blue: #fb7185;
+      --blue-soft: rgba(251, 113, 133, 0.14);
+      --ok-bg: rgba(34, 197, 94, 0.18);
+      --ok-txt: #86efac;
+      --err-bg: rgba(239, 68, 68, 0.2);
+      --err-txt: #fca5a5;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    html[data-theme="aurora"] {
+      --bg: #09061a;
+      --surface: rgba(22, 17, 49, 0.88);
+      --surface-solid: #161131;
+      --surface-soft: #211947;
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --border: rgba(192, 132, 252, 0.24);
+      --blue: #c084fc;
+      --blue-soft: rgba(192, 132, 252, 0.16);
+      --ok-bg: rgba(16, 185, 129, 0.2);
+      --ok-txt: #6ee7b7;
+      --err-bg: rgba(244, 63, 94, 0.2);
+      --err-txt: #fda4af;
+      --shadow: 0 18px 44px rgba(76, 29, 149, 0.42);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; height: 3.5px; width: 0%;
+      z-index: 95;
+      background: linear-gradient(90deg, #ef4444, #f97316, #ec4899, #8b5cf6);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
+      transition: width 0.08s linear;
+    }
+
+    #fxCanvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.55; }
+    .ambient-bg { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
+    .orb {
+      position: absolute; border-radius: 999px; filter: blur(98px); opacity: 0.32;
+      animation: floatOrb 17s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; top: -120px; left: -120px; background: radial-gradient(circle, #ef4444, #7f1d1d); }
+    .orb-2 { width: 440px; height: 440px; bottom: -140px; right: -120px; background: radial-gradient(circle, #7c3aed, #312e81); animation-delay: -6s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.08); }
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 45;
+      background: var(--surface); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .brand {
+      position: relative; font-size: 1.02rem; font-weight: 900; letter-spacing: 0.2px;
+      display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden;
+    }
+    .brand-title {
+      background: linear-gradient(90deg, #fb7185, #f97316, #c084fc, #38bdf8, #fb7185);
+      background-size: 280% 100%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: brandPrism 6s linear infinite;
+    }
+    @keyframes brandPrism { 0% { background-position: 0% 50%; } 100% { background-position: 280% 50%; } }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 999px; background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75);
+      animation: pulseDot 2.1s infinite; flex-shrink: 0;
+    }
+    .live-dot.offline { background: #ef4444; animation: none; }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); }
+      70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .hdr-right { display: flex; align-items: center; gap: 5px; }
+    .lang-select {
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+      border-radius: 10px; padding: 7px 7px; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    }
+    .icon-btn {
+      width: 35px; height: 35px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 0.94rem; font-weight: 700;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--blue); }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.muted { opacity: 0.55; }
+
+    .ripple-host { position: relative; overflow: hidden; }
+    .ripple-wave {
+      position: absolute; border-radius: 999px; transform: scale(0);
+      background: rgba(255, 255, 255, 0.36); pointer-events: none;
+      animation: rippleAnim 0.55s ease-out forwards;
+    }
+    @keyframes rippleAnim { to { transform: scale(3.5); opacity: 0; } }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.68);
+      backdrop-filter: blur(6px); display: none; justify-content: flex-end; z-index: 65;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 295px; max-width: 86vw; height: 100%;
+      background: var(--surface-solid); padding: 20px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+      animation: slideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .drawer a, .drawer button.drawer-item {
+      text-decoration: none; color: var(--text); font-weight: 700; text-align: left;
+      padding: 11px 12px; border-radius: 12px; background: var(--surface-soft);
+      border: 1px solid var(--border); cursor: pointer; font-size: 0.94rem;
+      transition: all 0.16s ease;
+    }
+    .drawer a:hover, .drawer button.drawer-item:hover { border-color: var(--blue); color: var(--blue); transform: translateX(-3px); }
+    .drawer-admin {
+      margin-top: auto; background: linear-gradient(135deg, #dc2626, #7c3aed) !important;
+      color: #fff !important; border-color: transparent !important; text-align: center !important;
+    }
+
+    .hero {
+      position: relative; padding: 66px 20px 70px; text-align: center; color: #ffffff;
+      overflow: hidden; background: #07060b;
+    }
+    .hero-media {
+      position: absolute; inset: -8%;
+      transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.06);
+      transition: transform 0.25s ease-out; z-index: 0;
+    }
+    .hero-media img, .hero-media video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      filter: saturate(1.2) contrast(1.08);
+    }
+    .hero-media video.hidden-media, .hero-media img.hidden-media { display: none; }
+    .hero-scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(239, 68, 68, 0.22), transparent 62%),
+        linear-gradient(180deg, rgba(7, 6, 11, 0.54) 0%, rgba(7, 6, 11, 0.78) 65%, rgba(7, 6, 11, 0.96) 100%);
+    }
+    .hero > *:not(.hero-media):not(.hero-scrim) { position: relative; z-index: 2; }
+    .hero-controls { position: absolute; right: 14px; bottom: 14px; z-index: 3; display: flex; gap: 6px; }
+    .hero-pill-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(7, 6, 11, 0.68);
+      backdrop-filter: blur(8px); color: #fff; border-radius: 999px; padding: 5px 10px;
+      font-size: 0.72rem; font-weight: 800; cursor: pointer;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(251, 113, 133, 0.45);
+      backdrop-filter: blur(8px); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.05em;
+      margin-bottom: 14px; animation: fadeUp 0.5s ease both;
+    }
+    .hero h1 {
+      font-size: clamp(1.96rem, 5vw, 2.85rem); font-weight: 900; margin-bottom: 10px;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.75); animation: fadeUp 0.65s ease both;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #fb7185, #f97316, #facc15, #fb7185);
+      background-size: 280% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: shineText 5s linear infinite;
+    }
+    @keyframes shineText { to { background-position: 280% center; } }
+    .hero p {
+      max-width: 560px; margin: 0 auto; color: #f1f5f9; font-size: 0.98rem;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85); animation: fadeUp 0.8s ease both;
+    }
+
+    .marquee-wrap {
+      overflow: hidden; background: #07060b; color: #f8fafc;
+      border-top: 1px solid rgba(255, 255, 255, 0.12); border-bottom: 1px solid var(--border);
+      padding: 11px 0; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.02em;
+    }
+    .marquee-track { display: flex; gap: 42px; width: max-content; animation: marqueeScroll 20s linear infinite; }
+    .marquee-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; animation: itemHop 2.4s ease-in-out infinite; }
+    .marquee-item:nth-child(2n) { animation-delay: 0.35s; }
+    .marquee-item:nth-child(3n) { animation-delay: 0.7s; }
+    .marquee-item i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; box-shadow: 0 0 10px currentColor; }
+    @keyframes itemHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+    @keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 20px 16px 118px; }
+
+    .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-pill {
+      background: var(--surface); backdrop-filter: blur(12px); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--shadow);
+      animation: fadeUp 0.6s ease both; transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .stat-pill:hover { transform: translateY(-3px); border-color: var(--blue); }
+    .stat-pill strong {
+      display: block; font-size: 1.08rem; font-weight: 900;
+      background: linear-gradient(90deg, #fb7185, #f97316, #c084fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-pill span { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+
+    .last-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--blue-soft); border: 1px solid var(--border); border-radius: 16px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.86rem; font-weight: 700;
+    }
+    .last-bar.show { display: flex; }
+
+    .search-box { position: relative; margin-bottom: 12px; }
+    .search-box input { margin-top: 0; padding-left: 38px; padding-right: 36px; background: var(--surface); border-radius: 14px; font-size: 0.92rem; }
+    .search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.95rem; pointer-events: none; opacity: 0.65; }
+    .search-clear {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--muted); font-weight: 900; cursor: pointer; display: none;
+    }
+    .search-clear.show { display: block; }
+
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .section-kicker { display: flex; align-items: center; gap: 8px; color: var(--blue); font-weight: 800; font-size: 0.95rem; }
+    .section-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-solid); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .chip.active, .chip:hover {
+      background: linear-gradient(135deg, #e11d48, #7c3aed); color: #fff; border-color: transparent;
+      transform: translateY(-1px); box-shadow: 0 6px 18px rgba(225, 29, 72, 0.3);
+    }
+
+    .platform-list { display: grid; gap: 14px; }
+    .p-card {
+      position: relative; background: var(--surface); backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 22px; padding: 20px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+      transform-style: preserve-3d; opacity: 0;
+      animation: cardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .p-card.hidden { display: none; }
+    .p-card[data-svc="nf"] { animation-delay: 0.05s; --accent: #e50914; --accent-glow: rgba(229, 9, 20, 0.24); }
+    .p-card[data-svc="pv"] { animation-delay: 0.12s; --accent: #00a8e1; --accent-glow: rgba(0, 168, 225, 0.24); }
+    .p-card[data-svc="cr"] { animation-delay: 0.19s; --accent: #f47521; --accent-glow: rgba(244, 117, 33, 0.26); }
+    .p-card[data-svc="hbo"] { animation-delay: 0.26s; --accent: #7c3aed; --accent-glow: rgba(124, 58, 237, 0.24); }
+    .p-card[data-svc="sp"] { animation-delay: 0.33s; --accent: #1db954; --accent-glow: rgba(29, 185, 84, 0.24); }
+
+    .p-card::after {
+      content: ""; position: absolute; top: 0; left: -120%; width: 52%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      transform: skewX(-22deg); transition: left 0.65s ease; pointer-events: none;
+    }
+    .p-card:hover::after { left: 160%; }
+    .p-card:hover { border-color: var(--accent); box-shadow: 0 18px 38px var(--accent-glow); }
+
+    @keyframes cardEnter { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .p-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .logo-box {
+      width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden; border: 1px solid var(--border); background: #0f172a;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .p-card:hover .logo-box { transform: scale(1.07) rotate(-2deg); box-shadow: 0 8px 18px var(--accent-glow); }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .p-title { font-size: 1.18rem; font-weight: 800; }
+    .p-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; color: var(--muted); text-transform: uppercase; }
+    .p-desc { color: var(--muted); font-size: 0.92rem; position: relative; z-index: 1; }
+    .p-link {
+      position: relative; z-index: 1; margin-top: 4px;
+      display: flex; align-items: center; justify-content: space-between;
+      color: var(--accent); font-weight: 800; font-size: 0.95rem;
+      background: none; border: none; cursor: pointer; padding: 6px 0;
+    }
+    .p-arrow { display: inline-block; transition: transform 0.22s ease; }
+    .p-card:hover .p-arrow { transform: translateX(6px); }
+
+    .block {
+      margin-top: 28px; background: var(--surface); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 22px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .block.visible { opacity: 1; transform: translateY(0); }
+    .block h2 { font-size: 1.35rem; font-weight: 900; text-align: center; margin-bottom: 6px; }
+    .block .lead { text-align: center; color: var(--muted); font-size: 0.92rem; margin-bottom: 18px; }
+
+    .step-card {
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      margin-bottom: 12px; background: var(--surface-soft); transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .step-card:hover { transform: translateX(4px); border-color: var(--blue); }
+    .step-num { font-size: 1.5rem; font-weight: 900; color: var(--muted); opacity: 0.45; float: right; }
+    .step-card h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 4px; }
+    .step-card p { color: var(--muted); font-size: 0.9rem; }
+
+    .faq-item { border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; background: var(--surface-soft); overflow: hidden; }
+    .faq-q {
+      width: 100%; background: none; border: none; color: var(--text);
+      padding: 15px 16px; text-align: left; font-weight: 800; font-size: 0.96rem;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s ease; color: var(--muted); font-size: 0.9rem; padding: 0 16px; }
+    .faq-item.open .faq-a { max-height: 180px; padding: 0 16px 15px; }
+    .faq-item.open .faq-plus { transform: rotate(45deg); }
+    .faq-plus { transition: transform 0.25s ease; font-size: 1.2rem; font-weight: 900; color: var(--blue); }
+
+    .info-card { border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; background: var(--surface-soft); }
+    .info-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+    .info-card p { color: var(--muted); font-size: 0.9rem; }
+
+    .hist-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-soft); margin-bottom: 8px; font-size: 0.85rem;
+    }
+    .hist-ok { color: #22c55e; font-weight: 800; }
+    .hist-err { color: #ef4444; font-weight: 800; }
+
+    .contact-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      background: var(--surface-soft); transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .contact-row:hover { border-color: var(--blue); transform: translateX(4px); }
+    .contact-left { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); flex: 1; }
+    .contact-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--blue-soft); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .copy-mini { border: 1px solid var(--border); background: var(--surface-solid); color: var(--text); padding: 6px 10px; border-radius: 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+
+    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 28px 16px 104px; text-align: center; color: var(--muted); font-size: 0.86rem; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 14px; }
+    .footer-links a { color: var(--text); text-decoration: none; font-weight: 700; opacity: 0.85; }
+
+    .bottom-dock {
+      position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50;
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 999px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+    .dock-btn { border: none; background: transparent; color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; text-decoration: none; cursor: pointer; white-space: nowrap; }
+    .dock-btn:hover { background: var(--blue-soft); color: var(--blue); }
+
+    .top-fab {
+      position: fixed; right: 14px; bottom: 72px; z-index: 48; width: 42px; height: 42px; border-radius: 999px;
+      border: none; background: linear-gradient(135deg, #e11d48, #7c3aed); color: #fff; font-size: 1.05rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.42); opacity: 0; pointer-events: none; transform: translateY(12px); transition: all 0.22s ease;
+    }
+    .top-fab.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 76px; z-index: 105; transform: translate(-50%, 24px);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75); backdrop-filter: blur(7px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 85;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 490px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface-solid); color: var(--text); border: 1px solid var(--border);
+      border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      animation: popModal 0.28s cubic-bezier(0.18, 1.25, 0.4, 1);
+    }
+    @keyframes popModal { from { opacity: 0; transform: scale(0.9) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-brand { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); margin-bottom: 12px; }
+    .step-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue); font-size: 0.75rem; font-weight: 800; margin-bottom: 8px;
+    }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    label { display: block; font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+    .char-count { font-size: 0.76rem; font-weight: 800; color: var(--blue); }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+      margin-top: 6px; font-size: 0.96rem; transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.22); }
+    .input-tools { display: flex; gap: 8px; margin-top: 8px; }
+    .btn { border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); padding: 10px 14px; border-radius: 12px; font-weight: 800; cursor: pointer; transition: transform 0.14s ease; }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: linear-gradient(135deg, #e11d48, #7c3aed); border-color: transparent; color: #fff; }
+    .btn-danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .progress-bar { height: 4px; width: 100%; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 10px; display: none; }
+    .progress-bar.active { display: block; }
+    .progress-bar::after {
+      content: ""; display: block; height: 100%; width: 45%;
+      background: linear-gradient(90deg, #ef4444, #f97316, #c084fc);
+      border-radius: 999px; animation: loadingSlide 1s ease-in-out infinite;
+    }
+    @keyframes loadingSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    .result-box { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 0.9rem; white-space: pre-line; display: none; animation: fadeUp 0.25s ease; }
+    .result-ok { background: var(--ok-bg); color: var(--ok-txt); }
+    .result-err { background: var(--err-bg); color: var(--err-txt); }
+    .file-list { max-height: 180px; overflow-y: auto; margin-top: 10px; display: grid; gap: 6px; }
+    .file-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-soft); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; font-size: 0.8rem; }
+    .file-row span { word-break: break-all; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .p-card, .block { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header>
+    <div class="brand"><span class="live-dot" id="netDot"></span>📺 <span class="brand-title">𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩</span></div>
+    <div class="hdr-right">
+      <button class="icon-btn ripple-host" id="soundBtn" title="Sonido" onclick="toggleSound()">🔊</button>
+      <button class="icon-btn ripple-host" id="themeBtn" title="Tema" onclick="cycleTheme()">🌗</button>
+      <select class="lang-select" id="langSelect" onchange="applyLang(this.value)">
+        <option value="es">ES</option>
+        <option value="en">EN</option>
+      </select>
+      <button class="icon-btn ripple-host" title="Admin" onclick="openAdminModal()">👤</button>
+      <button class="icon-btn ripple-host" title="Menu" onclick="openDrawer()">☰</button>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawer" onclick="if(event.target===this)closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <strong class="brand-title">𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩</strong>
+        <button class="icon-btn" onclick="closeDrawer()">✕</button>
+      </div>
+      <a href="#platforms" onclick="closeDrawer()" data-i18n="navPlatforms">Plataformas</a>
+      <a href="#history-sec" onclick="closeDrawer()">Historial</a>
+      <a href="#how-to-use" onclick="closeDrawer()" data-i18n="navHow">Cómo usar</a>
+      <a href="#about" onclick="closeDrawer()" data-i18n="navAbout">Acerca de</a>
+      <a href="#terms" onclick="closeDrawer()" data-i18n="navTerms">Términos</a>
+      <a href="#privacy" onclick="closeDrawer()" data-i18n="navPrivacy">Privacidad</a>
+      <a href="#faq" onclick="closeDrawer()" data-i18n="navFaq">FAQ</a>
+      <a href="#contact" onclick="closeDrawer()" data-i18n="navContact">Contacto</a>
+      <button type="button" class="drawer-item" id="ambientBtn" onclick="toggleAmbientAudio()">🎵 Música ambiental</button>
+      <button type="button" class="drawer-item" onclick="toggleFullscreen();closeDrawer();">⛶ Pantalla completa</button>
+      <a href="javascript:void(0)" class="drawer-admin" onclick="closeDrawer();openAdminModal();">🔐 Panel Admin</a>
+    </div>
+  </div>
+
+  <section class="hero" id="heroSec">
+    <div class="hero-media" id="heroMedia">
+      <video id="heroVideo" autoplay loop muted playsinline poster="/static/33050.jpg">
+        <source src="/static/banner.mp4" type="video/mp4" />
+      </video>
+      <img id="heroPoster" class="hidden-media" src="/static/33050.jpg" alt="Banner YukaroStreamingTV" />
+    </div>
+    <div class="hero-scrim"></div>
+    <div class="hero-badge">⚡ <span id="netLabel">PORTAL ACTIVO</span> · <span id="liveClock">--:--</span></div>
+    <h1 id="heroTitle">Activá apps de streaming en tu <span>Smart TV</span></h1>
+    <p id="heroSub">Autorización rápida sin contraseñas. Elegí tu plataforma, ingresá el código de tu televisor y empezá a ver al instante.</p>
+    <div class="hero-controls">
+      <button type="button" class="hero-pill-btn" id="toggleVideoBtn" onclick="toggleHeroVideo()">🎬 Video</button>
+    </div>
+  </section>
+
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="marquee-item"><i style="background:#e50914;color:#e50914"></i>Netflix</span>
+      <span class="marquee-item"><i style="background:#f47521;color:#f47521"></i>Crunchyroll</span>
+      <span class="marquee-item"><i style="background:#7c3aed;color:#7c3aed"></i>HBO Max</span>
+      <span class="marquee-item"><i style="background:#00a8e1;color:#00a8e1"></i>Prime Video</span>
+      <span class="marquee-item"><i style="background:#1db954;color:#1db954"></i>Spotify</span>
+      <span class="marquee-item"><i style="background:#e50914;color:#e50914"></i>Netflix</span>
+      <span class="marquee-item"><i style="background:#f47521;color:#f47521"></i>Crunchyroll</span>
+      <span class="marquee-item"><i style="background:#7c3aed;color:#7c3aed"></i>HBO Max</span>
+      <span class="marquee-item"><i style="background:#00a8e1;color:#00a8e1"></i>Prime Video</span>
+      <span class="marquee-item"><i style="background:#1db954;color:#1db954"></i>Spotify</span>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="stats-strip">
+      <div class="stat-pill"><strong>5</strong><span>Plataformas</span></div>
+      <div class="stat-pill"><strong>0</strong><span>Contraseñas</span></div>
+      <div class="stat-pill"><strong>TV</strong><span>Tiempo real</span></div>
+    </div>
+
+    <div class="last-bar" id="lastBar">
+      <span>⏱️ Última app: <strong id="lastAppName">-</strong></span>
+      <button type="button" class="copy-mini" id="lastAppBtn">Abrir</button>
+    </div>
+
+    <section id="platforms">
+      <div class="search-box">
+        <span class="search-ico">🔎</span>
+        <input type="search" id="platSearch" placeholder="Buscar app (Netflix, Prime, Crunchyroll...)" oninput="applyFilters()" />
+        <button type="button" class="search-clear" id="searchClear" onclick="clearSearch()">✕</button>
+      </div>
+
+      <div class="section-head">
+        <div class="section-kicker" id="platKicker">⚡ Plataformas compatibles (<span id="platCount">5</span>)</div>
+        <div class="chips" id="filterChips">
+          <button class="chip active" data-filter="all" onclick="setCat('all', this)">Todas</button>
+          <button class="chip" data-filter="tv" onclick="setCat('tv', this)">TV / Series</button>
+          <button class="chip" data-filter="anime" onclick="setCat('anime', this)">Anime</button>
+          <button class="chip" data-filter="music" onclick="setCat('music', this)">Música</button>
+        </div>
+      </div>
+      <div class="section-sub" id="platSub">Elegí una app para iniciar la activación de tu dispositivo</div>
+
+      <div class="platform-list" id="platformList">
+        <div class="p-card" data-svc="nf" data-cat="tv" data-name="netflix">
+          <div class="p-top">
+            <div class="logo-box" id="logo-nf"></div>
+            <div><div class="p-title">Netflix</div><div class="p-tag">PELÍCULAS Y SERIES</div></div>
+          </div>
+          <div class="p-desc" data-i18n="nfDesc">Ingresá el código de 8 dígitos que aparece en tu TV</div>
+          <button class="p-link ripple-host" onclick="openActivateModal('nf', 'Netflix', '12345678', '8 dígitos')">
+            <span data-i18n="pairBtn">Vincular dispositivo</span><span class="p-arrow">→</span>
+          </button>
+        </div>
+
+        <div class="p-card" data-svc="pv" data-cat="tv" data-name="prime video">
+          <div class="p-top">
+            <div class="logo-box" id="logo-pv"></div>
+            <div><div class="p-title">Prime Video</div><div class="p-tag">PELÍCULAS Y SERIES</div></div>
+          </div>
+          <div class="p-desc" data-i18n="pvDesc">Ingresá el código de 6 caracteres que aparece en tu TV</div>
+          <button class="p-link ripple-host" onclick="openActivateModal('pv', 'Prime Video', 'ABC123', '6 caracteres')">
+            <span data-i18n="pairBtn">Vincular dispositivo</span><span class="p-arrow">→</span>
+          </button>
+        </div>
+
+        <div class="p-card" data-svc="cr" data-cat="anime" data-name="crunchyroll">
+          <div class="p-top">
+            <div class="logo-box" id="logo-cr"></div>
+            <div><div class="p-title">Crunchyroll</div><div class="p-tag">ANIME STREAMING</div></div>
+          </div>
+          <div class="p-desc" data-i18n="crDesc">Ingresá el código de tu pantalla de TV de Crunchyroll</div>
+          <button class="p-link ripple-host" onclick="openActivateModal('cr', 'Crunchyroll', 'ABC123', 'Código TV')">
+            <span data-i18n="pairBtn">Vincular dispositivo</span><span class="p-arrow">→</span>
+          </button>
+        </div>
+
+        <div class="p-card" data-svc="hbo" data-cat="tv" data-name="hbo max">
+          <div class="p-top">
+            <div class="logo-box" id="logo-hbo"></div>
+            <div><div class="p-title">HBO Max</div><div class="p-tag">ENTRETENIMIENTO PREMIUM</div></div>
+          </div>
+          <div class="p-desc" data-i18n="hboDesc">Ingresá el código de activación de 6 dígitos que muestra tu TV</div>
+          <button class="p-link ripple-host" onclick="openActivateModal('hbo', 'HBO Max', '123456', '6 dígitos')">
+            <span data-i18n="pairBtn">Vincular dispositivo</span><span class="p-arrow">→</span>
+          </button>
+        </div>
+
+        <div class="p-card" data-svc="sp" data-cat="music" data-name="spotify">
+          <div class="p-top">
+            <div class="logo-box" id="logo-sp"></div>
+            <div><div class="p-title">Spotify</div><div class="p-tag">MÚSICA Y PODCASTS</div></div>
+          </div>
+          <div class="p-desc" data-i18n="spDesc">Ingresá el código de vinculación que aparece en tu televisor</div>
+          <button class="p-link ripple-host" onclick="openActivateModal('sp', 'Spotify', 'CODIGO', 'Código TV')">
+            <span data-i18n="pairBtn">Vincular dispositivo</span><span class="p-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="history-sec">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:1.12rem;">🕓 Actividad reciente</h2>
+        <button type="button" class="copy-mini" onclick="clearHistory()">Limpiar</button>
+      </div>
+      <div id="historyList"><div style="color:var(--muted);font-size:.86rem;">Todavía no hay activaciones en este navegador.</div></div>
+    </section>
+
+    <section class="block" id="how-to-use">
+      <h2 id="howTitle">Cómo activar tu Smart TV</h2>
+      <p class="lead" id="howLead">Vinculá tu pantalla en segundos sin escribir contraseñas con el control remoto.</p>
+      <div class="step-card"><span class="step-num">01</span><h3 id="s1t">Obtené el código en tu TV</h3><p id="s1p">Abrí Netflix, Prime Video, Crunchyroll, HBO Max o Spotify en tu Smart TV y elegí Iniciar sesión con código.</p></div>
+      <div class="step-card"><span class="step-num">02</span><h3 id="s2t">Elegí la plataforma e ingresá el código</h3><p id="s2p">Tocá el servicio en 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩, escribí el código de tu pantalla y confirmá la vinculación.</p></div>
+      <div class="step-card"><span class="step-num">03</span><h3 id="s3t">Reproducción al instante</h3><p id="s3p">La sesión se autoriza en tiempo real y tu televisor se actualiza automáticamente.</p></div>
+    </section>
+
+    <section class="block" id="about">
+      <h2 id="aboutTitle">Acerca de 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩</h2>
+      <p class="lead" id="aboutLead">Portal de activación rápida para pantallas de streaming compatibles.</p>
+      <div class="info-card"><h3>⚡ Respuesta rápida</h3><p>Procesamiento directo para validar y vincular códigos de TV en pocos segundos.</p></div>
+      <div class="info-card"><h3>📺 Compatibilidad amplia</h3><p>Funciona con Android TV, Google TV, Samsung Tizen, LG webOS, Fire TV y sticks compatibles.</p></div>
+    </section>
+
+    <section class="block" id="terms">
+      <h2>Términos y Condiciones</h2>
+      <p class="lead">Uso responsable del portal de vinculación de dispositivos.</p>
+      <div class="info-card"><h3>1. Uso autorizado</h3><p>Ingresá únicamente códigos mostrados en televisores o dispositivos que estés autorizando.</p></div>
+      <div class="info-card"><h3>2. Disponibilidad</h3><p>Los tiempos de respuesta dependen del estado de cada plataforma y de la vigencia del código en pantalla.</p></div>
+    </section>
+
+    <section class="block" id="privacy">
+      <h2>Privacidad</h2>
+      <p class="lead">Tratamiento mínimo de datos durante la sesión.</p>
+      <div class="info-card"><h3>🔒 Sin contraseñas en el formulario</h3><p>El usuario solo envía el código temporal de vinculación de su televisor.</p></div>
+    </section>
+
+    <section class="block" id="faq">
+      <h2>Preguntas Frecuentes</h2>
+      <p class="lead">Tocá una pregunta para ver la respuesta.</p>
+      <div class="faq-item open">
+        <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">¿Qué apps son compatibles?<span class="faq-plus">+</span></button>
+        <div class="faq-a">Netflix, Prime Video, Crunchyroll, HBO Max y Spotify.</div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">¿Qué pasa si el código dice vencido?<span class="faq-plus">+</span></button>
+        <div class="faq-a">Generá un código nuevo en la app de tu TV y volvé a intentar.</div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">¿Puedo silenciar los sonidos?<span class="faq-plus">+</span></button>
+        <div class="faq-a">Sí, con el botón 🔊 de la barra superior podés activar o silenciar los efectos de sonido.</div>
+      </div>
+    </section>
+
+    <section class="block" id="contact">
+      <h2>Contacto y Soporte</h2>
+      <p class="lead">¿Necesitás ayuda con la activación? Escribinos por cualquiera de estos canales.</p>
+      <div class="contact-row">
+        <a class="contact-left" href="https://t.me/Yukaro_1000" target="_blank"><div class="contact-ico">✈️</div><div><strong>Telegram</strong><div style="color:var(--muted);font-size:.86rem;">@Yukaro_1000</div></div></a>
+        <button class="copy-mini" onclick="copyText('@Yukaro_1000')">Copiar</button>
+      </div>
+      <div class="contact-row">
+        <a class="contact-left" href="https://instagram.com/74.Facuuv" target="_blank"><div class="contact-ico">📷</div><div><strong>Instagram</strong><div style="color:var(--muted);font-size:.86rem;">74.Facuuv</div></div></a>
+        <button class="copy-mini" onclick="copyText('74.Facuuv')">Copiar</button>
+      </div>
+      <div class="contact-row">
+        <a class="contact-left" href="mailto:Yukaro1000@gmail.com"><div class="contact-ico">✉️</div><div><strong>Email</strong><div style="color:var(--muted);font-size:.86rem;">Yukaro1000@gmail.com</div></div></a>
+        <button class="copy-mini" onclick="copyText('Yukaro1000@gmail.com')">Copiar</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="#platforms">Plataformas</a><a href="#how-to-use">Cómo usar</a><a href="#about">Acerca de</a>
+      <a href="#terms">Términos</a><a href="#privacy">Privacidad</a><a href="#contact">Soporte</a>
+    </div>
+    <div>© 2026 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩 — Telegram: @Yukaro_1000 · Instagram: 74.Facuuv · Yukaro1000@gmail.com</div>
+  </footer>
+
+  <nav class="bottom-dock">
+    <a class="dock-btn" href="#platforms">Apps</a>
+    <a class="dock-btn" href="#history-sec">Historial</a>
+    <a class="dock-btn" href="#contact">Soporte</a>
+    <button class="dock-btn" onclick="openAdminModal()">Admin</button>
+  </nav>
+
+  <button class="top-fab" id="topFab" title="Subir" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="actModal" onclick="if(event.target===this)closeModal('actModal')">
+    <div class="modal">
+      <div class="modal-head"><h3 id="actTitle">Activar</h3><button class="icon-btn" onclick="closeModal('actModal')">✕</button></div>
+      <div class="step-badge" id="actStepBadge">Paso 1 · Código en pantalla</div>
+      <div class="modal-brand">
+        <div class="logo-box" id="actLogo"></div>
+        <div><strong id="actBrandName">Netflix</strong><div style="color:var(--muted);font-size:.82rem;" id="actBrandHint">Código TV</div></div>
+      </div>
+      <div class="label-row"><label for="actCode" id="actLabel">Código de activación</label><span class="char-count" id="charCount">0 chars</span></div>
+      <input type="text" id="actCode" placeholder="123456" oninput="updateCharCount()" onkeydown="if(event.key==='Enter')submitActivation()" />
+      <div class="input-tools">
+        <button type="button" class="btn" style="flex:1;" onclick="pasteCode()">📋 Pegar</button>
+        <button type="button" class="btn" onclick="cleanCodeSpaces()">✂️ Sin espacios</button>
+        <button type="button" class="btn" onclick="clearCode()">🧹</button>
+      </div>
+      <button class="btn btn-primary ripple-host" style="width:100%;margin-top:10px;" id="actSubmit" onclick="submitActivation()">Vincular dispositivo</button>
+      <div class="progress-bar" id="actProgress"></div>
+      <div class="result-box" id="actResult"></div>
+      <button type="button" class="btn" id="copyResultBtn" style="width:100%;margin-top:8px;display:none;" onclick="copyResult()">📤 Copiar resumen</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="adminModal" onclick="if(event.target===this)closeModal('adminModal')">
+    <div class="modal">
+      <div class="modal-head"><h3>Panel Admin</h3><button class="icon-btn" onclick="closeModal('adminModal')">✕</button></div>
+      <div id="adminLoginView">
+        <label for="adminPass">Contraseña</label>
+        <input type="password" id="adminPass" placeholder="Ingresá la contraseña" onkeydown="if(event.key==='Enter')adminLogin()" />
+        <button class="btn btn-primary ripple-host" style="width:100%;margin-top:12px;" onclick="adminLogin()">Entrar</button>
+        <div class="result-box result-err" id="adminLoginErr"></div>
+      </div>
+      <div id="adminDashView" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong id="vaultTotal">Total: 0</strong>
+          <div style="display:flex;gap:6px;"><button class="btn" onclick="showAdminDash()">↻</button><button class="btn" onclick="adminLogout()">Salir</button></div>
+        </div>
+        <label for="admService">Plataforma</label>
+        <select id="admService" onchange="renderAdminFiles()">
+          <option value="nf">Netflix</option><option value="pv">Prime Video</option><option value="cr">Crunchyroll</option><option value="hbo">HBO Max</option><option value="sp">Spotify</option>
+        </select>
+        <input type="search" id="admSearch" placeholder="Filtrar archivo..." oninput="renderAdminFiles()" />
+        <label for="admFile">Subir archivo (.txt, .json, .cookie, .zip)</label>
+        <input type="file" id="admFile" accept=".txt,.json,.lce,.cookie,.zip" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-primary" onclick="uploadCookies()">Subir</button>
+          <button class="btn" onclick="exportCookies()">ZIP</button>
+          <button class="btn btn-danger" onclick="clearService()">Borrar todo</button>
+        </div>
+        <div class="result-box" id="admMsg"></div>
+        <div class="file-list" id="admFiles"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGOS = {
+      nf: '/static/logos/33005.png', pv: '/static/logos/33008.png',
+      cr: '/static/logos/33011.jpg', hbo: '/static/logos/33007.jpg', sp: '/static/logos/33010.png'
+    };
+    const APP_META = {
+      nf: { title: 'Netflix', ex: '12345678', fmt: '8 dígitos' },
+      pv: { title: 'Prime Video', ex: 'ABC123', fmt: '6 caracteres' },
+      cr: { title: 'Crunchyroll', ex: 'ABC123', fmt: 'Código TV' },
+      hbo: { title: 'HBO Max', ex: '123456', fmt: '6 dígitos' },
+      sp: { title: 'Spotify', ex: 'CODIGO', fmt: 'Código TV' }
+    };
+    Object.entries(LOGOS).forEach(([k, src]) => { const el = document.getElementById(`logo-${k}`); if (el) el.innerHTML = `<img src="${src}" alt="${k}">`; });
+
+    // Motor de sonido (Web Audio API)
+    let soundEnabled = localStorage.getItem('yukaro_sound') !== 'off';
+    let audioCtx = null;
+    function syncSoundBtn() {
+      const btn = document.getElementById('soundBtn');
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+      btn.classList.toggle('muted', !soundEnabled);
+    }
+    syncSoundBtn();
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('yukaro_sound', soundEnabled ? 'on' : 'off');
+      syncSoundBtn();
+      if (soundEnabled) playTone(660, 0.08, 'sine');
+      showToast(soundEnabled ? 'Sonido activado' : 'Sonido silenciado');
+    }
+    function playTone(freq, dur = 0.09, type = 'sine', gainVal = 0.07) {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+    function playSuccessChime() { playTone(587, 0.09, 'triangle', 0.09); setTimeout(() => playTone(880, 0.16, 'sine', 0.09), 90); }
+    function playErrorTone() { playTone(210, 0.16, 'sawtooth', 0.06); }
+
+    const ambientAudio = new Audio('/static/ambient.mp3');
+    ambientAudio.loop = true; ambientAudio.volume = 0.28;
+    let ambientPlaying = false;
+    let ambientArmed = true;
+
+    function syncAmbientBtn() {
+      const btn = document.getElementById('ambientBtn');
+      if (!btn) return;
+      btn.textContent = ambientPlaying ? '⏸️ Pausar música' : '🎵 Música ambiental';
+    }
+
+    function tryStartAmbient(showNotice = false) {
+      if (!ambientArmed || ambientPlaying) return;
+      ambientAudio.play().then(() => {
+        ambientPlaying = true;
+        ambientArmed = false;
+        syncAmbientBtn();
+        if (showNotice) showToast('Música ambiental activa');
+      }).catch(() => {
+        syncAmbientBtn();
+      });
+    }
+
+    function toggleAmbientAudio() {
+      if (!ambientPlaying) {
+        ambientArmed = true;
+        ambientAudio.play().then(() => {
+          ambientPlaying = true;
+          ambientArmed = false;
+          syncAmbientBtn();
+          showToast('Música ambiental activa');
+        }).catch(() => showToast('Revisá /static/ambient.mp3 o tocá la pantalla'));
+      } else {
+        ambientAudio.pause();
+        ambientPlaying = false;
+        ambientArmed = false;
+        syncAmbientBtn();
+        showToast('Música pausada');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAmbientBtn();
+      tryStartAmbient(false);
+    });
+    document.addEventListener('pointerdown', () => tryStartAmbient(false), { once: true, passive: true });
+    document.addEventListener('keydown', () => tryStartAmbient(false), { once: true });
+
+    const haptic = (ms = 12) => { if (navigator.vibrate) navigator.vibrate(ms); };
+
+    const heroVideo = document.getElementById('heroVideo');
+    const heroPoster = document.getElementById('heroPoster');
+    const toggleVideoBtn = document.getElementById('toggleVideoBtn');
+    let usingVideo = true;
+    heroVideo.addEventListener('error', () => {
+      usingVideo = false; heroVideo.classList.add('hidden-media'); heroPoster.classList.remove('hidden-media');
+      toggleVideoBtn.textContent = '🖼️ Banner';
+    });
+    function toggleHeroVideo() {
+      usingVideo = !usingVideo; playTone(520, 0.06);
+      if (usingVideo) {
+        heroPoster.classList.add('hidden-media'); heroVideo.classList.remove('hidden-media');
+        heroVideo.play?.().catch(() => {}); toggleVideoBtn.textContent = '🎬 Video'; showToast('Banner en video activado');
+      } else {
+        heroVideo.pause?.(); heroVideo.classList.add('hidden-media'); heroPoster.classList.remove('hidden-media');
+        toggleVideoBtn.textContent = '🖼️ Banner'; showToast('Banner estático activado');
+      }
+    }
+
+    document.addEventListener('pointerdown', e => {
+      const host = e.target.closest('.ripple-host');
+      if (!host) return;
+      const r = host.getBoundingClientRect();
+      const wave = document.createElement('span');
+      wave.className = 'ripple-wave';
+      const size = Math.max(r.width, r.height);
+      wave.style.width = wave.style.height = `${size}px`;
+      wave.style.left = `${e.clientX - r.left - size / 2}px`;
+      wave.style.top = `${e.clientY - r.top - size / 2}px`;
+      host.appendChild(wave); setTimeout(() => wave.remove(), 580);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeDrawer(); closeModal('actModal'); closeModal('adminModal'); }
+    });
+
+    function syncNet() {
+      const ok = navigator.onLine;
+      document.getElementById('netDot').classList.toggle('offline', !ok);
+      document.getElementById('netLabel').textContent = ok ? 'PORTAL ACTIVO' : 'SIN CONEXIÓN';
+    }
+    window.addEventListener('online', syncNet); window.addEventListener('offline', syncNet); syncNet();
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+
+    const THEMES = ['dark', 'aurora', 'light'];
+    const THEME_LABELS = { light: 'Tema: Claro', dark: 'Tema: Oscuro', aurora: 'Tema: Aurora' };
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('yukaro_theme', t); }
+    function cycleTheme() {
+      const cur = localStorage.getItem('yukaro_theme') || 'dark';
+      const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+      applyTheme(next); haptic(14); playTone(620, 0.06); showToast(THEME_LABELS[next]);
+    }
+    applyTheme(localStorage.getItem('yukaro_theme') || 'dark');
+
+    (() => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const c = document.getElementById('fxCanvas'), ctx = c.getContext('2d');
+      let w, h, pts = [];
+      const resize = () => {
+        w = c.width = window.innerWidth; h = c.height = window.innerHeight;
+        pts = Array.from({ length: Math.min(28, Math.floor((w * h) / 32000)) }, () => ({
+          x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.35) * 0.45, vy: -Math.random() * 0.55 - 0.15,
+          r: Math.random() * 2.2 + 0.9, a: Math.random() * 0.5 + 0.2
+        }));
+      };
+      resize(); window.addEventListener('resize', resize, { passive: true });
+      const draw = () => {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of pts) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+          ctx.fillStyle = `rgba(251, 113, 133, ${p.a})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      };
+      draw();
+    })();
+
+    function tickClock() { document.getElementById('liveClock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+    tickClock(); setInterval(tickClock, 30000);
+
+    const heroMedia = document.getElementById('heroMedia');
+    document.getElementById('heroSec').addEventListener('pointermove', e => {
+      const r = e.currentTarget.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width - 0.5) * -14;
+      const y = ((e.clientY - r.top) / r.height - 0.5) * -10;
+      heroMedia.style.setProperty('--px', `${x.toFixed(1)}px`); heroMedia.style.setProperty('--py', `${y.toFixed(1)}px`);
+    });
+
+    document.querySelectorAll('.p-card').forEach(card => {
+      card.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        const rx = (((e.clientY - r.top) / r.height) - 0.5) * -5;
+        const ry = (((e.clientX - r.left) / r.width) - 0.5) * 5;
+        card.style.transform = `perspective(750px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scale(1.01)`;
+      });
+      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    });
+
+    const io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); }), { threshold: 0.1 });
+    document.querySelectorAll('.block').forEach(b => io.observe(b));
+
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      document.getElementById('scrollProgress').style.width = `${h > 0 ? (window.scrollY / h) * 100 : 0}%`;
+      document.getElementById('topFab').classList.toggle('show', window.scrollY > 320);
+    }, { passive: true });
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    async function copyText(val) {
+      try { await navigator.clipboard.writeText(val); haptic(12); playTone(740, 0.06); showToast(`Copiado: ${val}`); } catch { showToast('No se pudo copiar'); }
+    }
+
+    let activeCat = 'all';
+    function setCat(cat, btn) {
+      activeCat = cat; playTone(480, 0.04);
+      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active'); applyFilters();
+    }
+    function applyFilters() {
+      const inp = document.getElementById('platSearch');
+      const q = (inp.value || '').trim().toLowerCase();
+      document.getElementById('searchClear').classList.toggle('show', q.length > 0);
+      let visible = 0;
+      document.querySelectorAll('.p-card').forEach(card => {
+        const show = (activeCat === 'all' || card.dataset.cat === activeCat) && (!q || card.dataset.name.includes(q));
+        card.classList.toggle('hidden', !show); if (show) visible++;
+      });
+      document.getElementById('platCount').textContent = visible;
+    }
+    function clearSearch() { document.getElementById('platSearch').value = ''; applyFilters(); }
+
+    function renderLastApp() {
+      const svc = localStorage.getItem('yukaro_last_svc'), bar = document.getElementById('lastBar');
+      if (!svc || !APP_META[svc]) return;
+      const m = APP_META[svc];
+      document.getElementById('lastAppName').textContent = m.title;
+      document.getElementById('lastAppBtn').onclick = () => openActivateModal(svc, m.title, m.ex, m.fmt);
+      bar.classList.add('show');
+    }
+    renderLastApp();
+
+    function pushHistory(svc, code, ok) {
+      const arr = JSON.parse(localStorage.getItem('yukaro_hist') || '[]');
+      arr.unshift({ app: (APP_META[svc] && APP_META[svc].title) || svc.toUpperCase(), code, ok, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      localStorage.setItem('yukaro_hist', JSON.stringify(arr.slice(0, 5))); renderHistory();
+    }
+    function renderHistory() {
+      const box = document.getElementById('historyList'), arr = JSON.parse(localStorage.getItem('yukaro_hist') || '[]');
+      if (!arr.length) { box.innerHTML = '<div style="color:var(--muted);font-size:.86rem;">Todavía no hay activaciones en este navegador.</div>'; return; }
+      box.innerHTML = arr.map(i => `<div class="hist-item"><div><strong>${i.app}</strong> · <code>${i.code}</code> <span style="color:var(--muted);font-size:.78rem;">(${i.time})</span></div><span class="${i.ok ? 'hist-ok' : 'hist-err'}">${i.ok ? 'OK' : 'ERR'}</span></div>`).join('');
+    }
+    function clearHistory() { localStorage.removeItem('yukaro_hist'); renderHistory(); showToast('Historial limpiado'); }
+    renderHistory();
+
+    const TEXTS = {
+      es: {
+        heroTitle: 'Activá apps de streaming en tu <span>Smart TV</span>', heroSub: 'Autorización rápida sin contraseñas. Elegí tu plataforma, ingresá el código de tu televisor y empezá a ver al instante.',
+        platSub: 'Elegí una app para iniciar la activación de tu dispositivo', pairBtn: 'Vincular dispositivo',
+        nfDesc: 'Ingresá el código de 8 dígitos que aparece en tu TV', pvDesc: 'Ingresá el código de 6 caracteres que aparece en tu TV',
+        crDesc: 'Ingresá el código de tu pantalla de TV de Crunchyroll', hboDesc: 'Ingresá el código de activación de 6 dígitos que muestra tu TV', spDesc: 'Ingresá el código de vinculación que aparece en tu televisor',
+        howTitle: 'Cómo activar tu Smart TV', howLead: 'Vinculá tu pantalla en segundos sin escribir contraseñas con el control remoto.',
+        s1t: 'Obtené el código en tu TV', s1p: 'Abrí Netflix, Prime Video, Crunchyroll, HBO Max o Spotify en tu Smart TV y elegí Iniciar sesión con código.',
+        s2t: 'Elegí la plataforma e ingresá el código', s2p: 'Tocá el servicio en 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩, escribí el código de tu pantalla y confirmá la vinculación.',
+        s3t: 'Reproducción al instante', s3p: 'La sesión se autoriza en tiempo real y tu televisor se actualiza automáticamente.',
+        aboutTitle: 'Acerca de 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩', aboutLead: 'Portal de activación rápida para pantallas de streaming compatibles.',
+        navPlatforms: 'Plataformas', navHow: 'Cómo usar', navAbout: 'Acerca de', navTerms: 'Términos', navPrivacy: 'Privacidad', navFaq: 'FAQ', navContact: 'Contacto', toastLang: 'Idioma: Español'
+      },
+      en: {
+        heroTitle: 'Activate Streaming Apps on Your <span>Smart TV</span>', heroSub: 'Fast, passwordless device authorization. Select your streaming app, enter the code from your TV, and start watching.',
+        platSub: 'Select an app below to begin device activation', pairBtn: 'Pair Device',
+        nfDesc: 'Enter the 8-digit code shown on your TV screen', pvDesc: 'Enter the 6-character code shown on your TV screen',
+        crDesc: 'Enter the code from your Crunchyroll TV screen', hboDesc: 'Enter the 6-digit activation code shown on your TV', spDesc: 'Enter the pairing code shown on your TV screen',
+        howTitle: 'How to Activate Your Smart TV', howLead: 'Pair your television screen in seconds without typing passwords with a TV remote.',
+        s1t: 'Get TV Screen Code', s1p: 'Open Netflix, Prime Video, Crunchyroll, HBO Max, or Spotify on your Smart TV and choose Sign in with Code.',
+        s2t: 'Select Platform & Input Code', s2p: 'Click your streaming service on 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩, enter the code from your TV, and authorize.',
+        s3t: 'Instant TV Streaming', s3p: 'Your TV screen updates automatically and playback begins right away.',
+        aboutTitle: 'About 𝗬𝘂𝗸𝗮𝗿𝗼𝗦𝘁𝗿𝗲𝗮𝗺𝗶𝗻𝗴𝗧𝗩', aboutLead: 'Authorization portal for supported streaming TV screens.',
+        navPlatforms: 'Platforms', navHow: 'How To Use', navAbout: 'About', navTerms: 'Terms', navPrivacy: 'Privacy', navFaq: 'FAQ', navContact: 'Contact', toastLang: 'Language: English'
+      }
+    };
+
+    let currentLang = 'es', currentSvc = 'nf', vaultData = null;
+    function applyLang(l) {
+      currentLang = l; const t = TEXTS[l] || TEXTS.es;
+      document.getElementById('heroTitle').innerHTML = t.heroTitle; document.getElementById('heroSub').textContent = t.heroSub;
+      document.getElementById('platSub').textContent = t.platSub; document.getElementById('howTitle').textContent = t.howTitle;
+      document.getElementById('howLead').textContent = t.howLead; document.getElementById('s1t').textContent = t.s1t;
+      document.getElementById('s1p').textContent = t.s1p; document.getElementById('s2t').textContent = t.s2t;
+      document.getElementById('s2p').textContent = t.s2p; document.getElementById('s3t').textContent = t.s3t;
+      document.getElementById('s3p').textContent = t.s3p; document.getElementById('aboutTitle').textContent = t.aboutTitle;
+      document.getElementById('aboutLead').textContent = t.aboutLead;
+      ['nfDesc','pvDesc','crDesc','hboDesc','spDesc','pairBtn','navPlatforms','navHow','navAbout','navTerms','navPrivacy','navFaq','navContact']
+        .forEach(k => document.querySelectorAll(`[data-i18n="${k}"]`).forEach(el => el.textContent = t[k]));
+      showToast(t.toastLang);
+    }
+
+    function openDrawer() { haptic(10); playTone(500, 0.05); document.getElementById('drawer').classList.add('open'); }
+    function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function updateCharCount() { document.getElementById('charCount').textContent = `${document.getElementById('actCode').value.trim().length} chars`; }
+    function cleanCodeSpaces() {
+      const inp = document.getElementById('actCode');
+      inp.value = inp.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      updateCharCount(); playTone(600, 0.05); showToast('Código limpio');
+    }
+
+    function openActivateModal(svc, title, example, fmt) {
+      currentSvc = svc; haptic(14); playTone(560, 0.06);
+      localStorage.setItem('yukaro_last_svc', svc); renderLastApp();
+      document.getElementById('actTitle').textContent = title;
+      document.getElementById('actStepBadge').textContent = 'Paso 1 · Código en pantalla';
+      document.getElementById('actBrandName').textContent = title;
+      document.getElementById('actBrandHint').textContent = fmt || 'Código TV';
+      document.getElementById('actLogo').innerHTML = LOGOS[svc] ? `<img src="${LOGOS[svc]}" alt="${title}">` : '';
+      document.getElementById('actCode').value = ''; document.getElementById('actCode').placeholder = example;
+      updateCharCount(); document.getElementById('actProgress').classList.remove('active');
+      document.getElementById('copyResultBtn').style.display = 'none';
+      const box = document.getElementById('actResult'); box.style.display = 'none'; box.className = 'result-box';
+      document.getElementById('actModal').classList.add('open');
+      setTimeout(() => document.getElementById('actCode').focus(), 60);
+    }
+
+    async function pasteCode() {
+      try { const txt = await navigator.clipboard.readText(); if (txt) { document.getElementById('actCode').value = txt.trim(); updateCharCount(); haptic(12); playTone(680, 0.05); showToast('Código pegado'); } }
+      catch { showToast('Escribí o pegá el código manualmente'); }
+    }
+    function clearCode() { document.getElementById('actCode').value = ''; updateCharCount(); document.getElementById('actResult').style.display = 'none'; document.getElementById('copyResultBtn').style.display = 'none'; }
+    async function copyResult() { try { await navigator.clipboard.writeText(document.getElementById('actResult').textContent || ''); haptic(12); playTone(740, 0.06); showToast('Resumen copiado'); } catch { showToast('No se pudo copiar'); } }
+
+    async function submitActivation() {
+      const code = document.getElementById('actCode').value.trim();
+      const box = document.getElementById('actResult'), prog = document.getElementById('actProgress'), copyBtn = document.getElementById('copyResultBtn'), btn = document.getElementById('actSubmit');
+      if (!code) return;
+      btn.disabled = true; copyBtn.style.display = 'none'; prog.classList.add('active');
+      document.getElementById('actStepBadge').textContent = 'Paso 2 · Validando sesión...';
+      box.style.display = 'block'; box.className = 'result-box result-ok'; box.textContent = currentLang === 'es' ? 'Activando...' : 'Activating...';
+      try {
+        const res = await fetch('/api/activate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service: currentSvc, code }) });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('actStepBadge').textContent = 'Paso 3 · Dispositivo vinculado';
+          box.className = 'result-box result-ok';
+          const lines = [`✅ ${data.service} ACTIVADO`];
+          if (data.device) lines.push(`TV: ${data.device}`); if (data.email) lines.push(`Cuenta: ${data.email}`);
+          if (data.country) lines.push(`País: ${data.country}`); if (data.plan) lines.push(`Plan: ${data.plan}`);
+          box.textContent = lines.join('\n'); copyBtn.style.display = 'block'; haptic([15, 40, 15]); playSuccessChime(); pushHistory(currentSvc, code, true);
+        } else {
+          document.getElementById('actStepBadge').textContent = 'Error de vinculación';
+          box.className = 'result-box result-err'; box.textContent = `❌ ${data.error || 'Error'}`; playErrorTone(); pushHistory(currentSvc, code, false);
+        }
+      } catch {
+        document.getElementById('actStepBadge').textContent = 'Error de red';
+        box.className = 'result-box result-err'; box.textContent = '❌ Error de conexión.'; playErrorTone(); pushHistory(currentSvc, code, false);
+      }
+      finally { prog.classList.remove('active'); btn.disabled = false; }
+    }
+
+    async function openAdminModal() {
+      haptic(12); playTone(520, 0.05); document.getElementById('adminModal').classList.add('open');
+      const res = await fetch('/api/admin/status'), data = await res.json();
+      if (data.authenticated) showAdminDash();
+      else { document.getElementById('adminLoginView').style.display = 'block'; document.getElementById('adminDashView').style.display = 'none'; }
+    }
+    async function adminLogin() {
+      const password = document.getElementById('adminPass').value, err = document.getElementById('adminLoginErr'); err.style.display = 'none';
+      const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      if (res.ok) { playSuccessChime(); showAdminDash(); } else { playErrorTone(); err.textContent = 'Contraseña incorrecta.'; err.style.display = 'block'; }
+    }
+    async function adminLogout() { await fetch('/api/admin/logout', { method: 'POST' }); document.getElementById('adminLoginView').style.display = 'block'; document.getElementById('adminDashView').style.display = 'none'; }
+    async function showAdminDash() {
+      document.getElementById('adminLoginView').style.display = 'none'; document.getElementById('adminDashView').style.display = 'block';
+      const res = await fetch('/api/admin/vault'); vaultData = await res.json();
+      document.getElementById('vaultTotal').textContent = `Total: ${vaultData.total} | OK: ${vaultData.stats.successful} | Err: ${vaultData.stats.failed}`;
+      renderAdminFiles();
+    }
+    function renderAdminFiles() {
+      if (!vaultData) return;
+      const svc = document.getElementById('admService').value, q = (document.getElementById('admSearch').value || '').trim().toLowerCase();
+      const list = (vaultData.files[svc] || []).filter(f => !q || f.toLowerCase().includes(q));
+      const box = document.getElementById('admFiles');
+      box.innerHTML = list.length ? list.map(f => `<div class="file-row"><span>${f}</span><button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteCookie('${f}')">Borrar</button></div>`).join('') : '<div style="color:var(--muted);font-size:.85rem;">Sin cookies en esta plataforma.</div>';
+    }
+    async function uploadCookies() {
+      const svc = document.getElementById('admService').value, fileInput = document.getElementById('admFile'), msg = document.getElementById('admMsg');
+      if (!fileInput.files.length) return;
+      const fd = new FormData(); fd.append('service', svc); fd.append('file', fileInput.files[0]);
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd }), data = await res.json();
+      msg.style.display = 'block'; msg.className = data.success ? 'result-box result-ok' : 'result-box result-err';
+      msg.textContent = data.success ? `Agregadas: ${data.added} | Omitidas: ${data.skipped}` : (data.error || 'Error');
+      if (data.success) playSuccessChime(); else playErrorTone();
+      fileInput.value = ''; showAdminDash();
+    }
+    async function deleteCookie(filename) { await fetch('/api/admin/delete_file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename }) }); showAdminDash(); }
+    async function clearService() { const svc = document.getElementById('admService').value; if (!confirm('¿Borrar todas las cookies de esta plataforma?')) return; await fetch('/api/admin/clear_service', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service: svc }) }); showAdminDash(); }
+    function exportCookies() { window.open(`/api/admin/export/${document.getElementById('admService').value}`, '_blank'); }
+  </script>
+</body>
+</html>
