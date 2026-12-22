@@ -763,9 +763,20 @@
   </div>
 
   <script>
+    const RAW_BASE = 'https://raw.githubusercontent.com/yukaro1000-beep/Web/main/static/logos/';
     const LOGOS = {
-      nf: '/static/logos/33005.png', pv: '/static/logos/33008.png',
-      cr: '/static/logos/33011.jpg', hbo: '/static/logos/33007.jpg', sp: '/static/logos/33010.png'
+      nf: `${RAW_BASE}33005.png`,
+      pv: `${RAW_BASE}33008.png`,
+      cr: `${RAW_BASE}33011.jpg`,
+      hbo: `${RAW_BASE}33007.jpg`,
+      sp: `${RAW_BASE}33010.png`
+    };
+    const LOCAL_LOGOS = {
+      nf: '/static/logos/33005.png',
+      pv: '/static/logos/33008.png',
+      cr: '/static/logos/33011.jpg',
+      hbo: '/static/logos/33007.jpg',
+      sp: '/static/logos/33010.png'
     };
     const APP_META = {
       nf: { title: 'Netflix', ex: '12345678', fmt: '8 dígitos' },
@@ -774,9 +785,16 @@
       hbo: { title: 'HBO Max', ex: '123456', fmt: '6 dígitos' },
       sp: { title: 'Spotify', ex: 'CODIGO', fmt: 'Código TV' }
     };
-    Object.entries(LOGOS).forEach(([k, src]) => { const el = document.getElementById(`logo-${k}`); if (el) el.innerHTML = `<img src="${src}" alt="${k}">`; });
+    function renderLogoImg(svc, altText) {
+      const primary = LOGOS[svc] || '';
+      const fallback = LOCAL_LOGOS[svc] || '';
+      return `<img src="${primary}" alt="${altText}" data-fb="${fallback}" onerror="if(this.dataset.fb && this.src!==this.dataset.fb){this.src=this.dataset.fb;}">`;
+    }
+    Object.keys(LOGOS).forEach((k) => {
+      const el = document.getElementById(`logo-${k}`);
+      if (el) el.innerHTML = renderLogoImg(k, k);
+    });
 
-    // Motor de sonido (Web Audio API)
     let soundEnabled = localStorage.getItem('yukaro_sound') !== 'off';
     let audioCtx = null;
     function syncSoundBtn() {
@@ -1084,7 +1102,7 @@
       document.getElementById('actStepBadge').textContent = 'Paso 1 · Código en pantalla';
       document.getElementById('actBrandName').textContent = title;
       document.getElementById('actBrandHint').textContent = fmt || 'Código TV';
-      document.getElementById('actLogo').innerHTML = LOGOS[svc] ? `<img src="${LOGOS[svc]}" alt="${title}">` : '';
+      document.getElementById('actLogo').innerHTML = LOGOS[svc] ? renderLogoImg(svc, title) : '';
       document.getElementById('actCode').value = ''; document.getElementById('actCode').placeholder = example;
       updateCharCount(); document.getElementById('actProgress').classList.remove('active');
       document.getElementById('copyResultBtn').style.display = 'none';
